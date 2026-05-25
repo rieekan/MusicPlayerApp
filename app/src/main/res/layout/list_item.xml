@@ -4,11 +4,11 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginEnd="8dp"
-    android:layout_marginTop="8dp"
+    android:layout_marginTop="4dp"
     android:layout_marginStart="8dp">
 
     <RelativeLayout
-        android:padding="8dp"
+        android:padding="4dp"
         android:background="@drawable/list_bg"
         android:layout_width="match_parent"
         android:layout_height="wrap_content">
@@ -21,8 +21,8 @@
             android:layout_marginTop="5dp"
             android:background="@drawable/list_bg"
             android:src="@drawable/ic_baseline_library_music_24"
-            android:layout_width="40dp"
-            android:layout_height="40dp">
+            android:layout_width="32dp"
+            android:layout_height="32dp">
         </ImageView>
 
         <TextView
@@ -40,7 +40,7 @@
             android:ellipsize="marquee"
             android:scrollHorizontally="true"
             android:layout_width="wrap_content"
-            android:layout_height="40dp">
+            android:layout_height="32dp">
 
         </TextView>
     </RelativeLayout>

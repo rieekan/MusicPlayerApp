@@ -4,6 +4,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import android.Manifest;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Bundle;
 import android.os.Environment;
 import android.view.View;
@@ -33,6 +34,13 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
         listView=findViewById(R.id.listViewSong);
+
+        TextView txtVersion = findViewById(R.id.txtVersion);
+        try {
+            String versionName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            txtVersion.setText("v" + versionName);
+        } catch (PackageManager.NameNotFoundException ignored) {}
+
         runtimePermission();
     }
 
@@ -82,7 +90,8 @@ public class MainActivity extends AppCompatActivity {
 
     void displaySongs()
     {
-        final ArrayList<File> mySongs =findSong(Environment.getExternalStorageDirectory());
+        File musicFolder = new File(Environment.getExternalStorageDirectory(), "MusicPlayerApp");
+        final ArrayList<File> mySongs = findSong(musicFolder);
         items= new String[mySongs.size()];
         for(int i=0;i<mySongs.size();i++)
         {

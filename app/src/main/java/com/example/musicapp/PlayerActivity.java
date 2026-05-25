@@ -4,8 +4,12 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.view.MenuItem;
@@ -17,7 +21,7 @@ import android.widget.TextView;
 import java.io.File;
 import java.util.List;
 
-public class                                                                                                                                                                                                                                                                                                     PlayerActivity extends AppCompatActivity {
+public class PlayerActivity extends AppCompatActivity {
     Button btnplay, btnnext, btnprev, btnff, btnfr;
     TextView txtsname, txtsstart, txtstop;
     SeekBar seekmusic;
@@ -27,6 +31,64 @@ public class                                                                    
     static MediaPlayer mediaPlayer;
     int position;
     List<File> mySongs;
+
+    private AudioManager audioManager;
+    private AudioFocusRequest audioFocusRequest;
+    private boolean resumeOnFocusGain = false;
+
+    private final AudioManager.OnAudioFocusChangeListener focusChangeListener =
+        new AudioManager.OnAudioFocusChangeListener() {
+            @Override
+            public void onAudioFocusChange(int focusChange) {
+                switch (focusChange) {
+                    case AudioManager.AUDIOFOCUS_GAIN:
+                        if (resumeOnFocusGain && mediaPlayer != null && !mediaPlayer.isPlaying()) {
+                            mediaPlayer.start();
+                            btnplay.setBackgroundResource(R.drawable.pause);
+                        }
+                        resumeOnFocusGain = false;
+                        break;
+                    case AudioManager.AUDIOFOCUS_LOSS:
+                    case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
+                        if (mediaPlayer != null && mediaPlayer.isPlaying()) {
+                            resumeOnFocusGain = true;
+                            mediaPlayer.pause();
+                            btnplay.setBackgroundResource(R.drawable.play);
+                        }
+                        break;
+                    case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
+                        // White noise can duck — system handles volume reduction automatically
+                        break;
+                }
+            }
+        };
+
+    private void requestAudioFocus() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            AudioAttributes attrs = new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_MEDIA)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                .build();
+            audioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(attrs)
+                .setOnAudioFocusChangeListener(focusChangeListener)
+                .build();
+            audioManager.requestAudioFocus(audioFocusRequest);
+        } else {
+            //noinspection deprecation
+            audioManager.requestAudioFocus(focusChangeListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+        }
+    }
+
+    private void abandonAudioFocus() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && audioFocusRequest != null) {
+            audioManager.abandonAudioFocusRequest(audioFocusRequest);
+            audioFocusRequest = null;
+        } else {
+            //noinspection deprecation
+            audioManager.abandonAudioFocus(focusChangeListener);
+        }
+    }
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
@@ -56,6 +118,8 @@ public class                                                                    
         txtstop=findViewById(R.id.txtsstop);
         seekmusic=findViewById(R.id.seekbar);
 
+        audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
+
         if(mediaPlayer != null)
         {
             mediaPlayer.stop();
@@ -75,6 +139,7 @@ public class                                                                    
 
         mediaPlayer = MediaPlayer.create(getApplicationContext(), uri);
         mediaPlayer.setLooping(true);
+        requestAudioFocus();
         mediaPlayer.start();
 
         updateseekbar=new Thread()
@@ -141,6 +206,7 @@ public class                                                                    
                 {
                     btnplay.setBackgroundResource(R.drawable.play);
                     mediaPlayer.pause();
+                    resumeOnFocusGain = false; // user explicitly paused — don't auto-resume
                 }
                 else
                 {
@@ -182,17 +248,8 @@ public class                                                                    
                 txtsname.setText(sname);
                 mediaPlayer.start();
                 btnplay.setBackgroundResource(R.drawable.pause);
-
             }
         });
-        //next listener
-
-//        mediaPlayer.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
-//            @Override
-//            public void onCompletion(MediaPlayer mediaPlayer) {
-//                btnnext.performClick();
-//            }
-//        });
 
         btnprev.setOnClickListener(new View.OnClickListener() {
             @Override
@@ -208,6 +265,17 @@ public class                                                                    
                 btnplay.setBackgroundResource(R.drawable.pause);
             }
         });
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        abandonAudioFocus();
+        if (mediaPlayer != null) {
+            mediaPlayer.stop();
+            mediaPlayer.release();
+            mediaPlayer = null;
+        }
     }
 
     public String createTime(int duration)
