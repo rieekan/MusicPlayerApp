@@ -1,172 +1,177 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/player_bg"
-    android:orientation="vertical"
-    android:weightSum="10"
+    android:background="@color/black"
     tools:context=".PlayerActivity">
 
+    <!-- Layer 1: background image, fills width, anchored top, aspect ratio preserved -->
+    <ImageView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:src="@drawable/player_bg"
+        android:scaleType="fitStart"
+        android:adjustViewBounds="true" />
 
+    <!-- Layer 2: controls (seekbar + time + buttons) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_weight="7"
-        android:gravity="center"
-        android:orientation="vertical">
+        android:orientation="vertical"
+        android:weightSum="10">
+
+        <!-- Empty upper area -->
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="5" />
+
+        <!-- Controls band -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="3"
+            android:orientation="vertical"
+            android:gravity="center">
+
+            <SeekBar
+                android:id="@+id/seekbar"
+                android:layout_width="250dp"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp">
+            </SeekBar>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="16dp"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/txtsstart"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="00:00:00"
+                    android:textColor="@color/medium_feldgrau"
+                    android:textSize="18sp">
+                </TextView>
+
+                <TextView
+                    android:id="@+id/txtDivisor"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="  /  "
+                    android:textColor="@color/medium_feldgrau"
+                    android:textSize="18sp">
+                </TextView>
+
+                <TextView
+                    android:id="@+id/txtsstop"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="00:00:00"
+                    android:textColor="@color/medium_feldgrau"
+                    android:textSize="18sp">
+                </TextView>
+
+            </LinearLayout>
+
+            <RelativeLayout
+                android:layout_width="match_parent"
+                android:layout_height="90dp">
+
+                <ImageButton
+                    android:id="@+id/btnplay"
+                    android:layout_width="70dp"
+                    android:layout_height="70dp"
+                    android:layout_centerInParent="true"
+                    android:src="@drawable/pause"
+                    android:background="@android:color/transparent">
+                </ImageButton>
+
+                <ImageButton
+                    android:id="@+id/btnnext"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:layout_toRightOf="@+id/btnplay"
+                    android:layout_centerVertical="true"
+                    android:src="@drawable/next"
+                    android:background="@android:color/transparent">
+                </ImageButton>
+
+                <ImageButton
+                    android:id="@+id/btnprev"
+                    android:layout_width="50dp"
+                    android:layout_height="50dp"
+                    android:layout_toLeftOf="@+id/btnplay"
+                    android:layout_centerVertical="true"
+                    android:src="@drawable/previous"
+                    android:background="@android:color/transparent">
+                </ImageButton>
+
+                <ImageButton
+                    android:id="@+id/btnff"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_toRightOf="@+id/btnnext"
+                    android:layout_centerVertical="true"
+                    android:layout_marginLeft="12dp"
+                    android:src="@drawable/fastforward"
+                    android:background="@android:color/transparent">
+                </ImageButton>
+
+                <ImageButton
+                    android:id="@+id/btnfr"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_toLeftOf="@+id/btnprev"
+                    android:layout_centerVertical="true"
+                    android:layout_marginRight="12dp"
+                    android:src="@drawable/rewind"
+                    android:background="@android:color/transparent">
+                </ImageButton>
+
+            </RelativeLayout>
+
+        </LinearLayout>
+
+        <!-- Bottom spacer: keeps controls away from nav bar -->
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="2" />
+
+    </LinearLayout>
+
+    <!-- Layer 3: song title floated at 45% screen height -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:weightSum="20">
+
+        <Space
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="9" />
 
         <TextView
             android:id="@+id/txtsn"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_margin="20dp"
-            android:padding="10dp"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:paddingBottom="12dp"
             android:singleLine="true"
             android:text="SongName"
             android:textAlignment="center"
             android:textColor="#FFF"
             android:textSize="22sp"
             android:textStyle="italic">
-
         </TextView>
 
-        <ImageView
-            android:layout_width="250dp"
-            android:layout_height="250dp"
-            android:layout_marginBottom="8dp"
-            android:src="@drawable/music_logo">
-
-        </ImageView>
-
-        <RelativeLayout
-            android:layout_width="match_parent"
-            android:layout_height="60dp">
-
-            <SeekBar
-                android:id="@+id/seekbar"
-                android:layout_width="250dp"
-                android:layout_height="wrap_content"
-                android:layout_alignParentBottom="true"
-                android:layout_centerInParent="true"
-                android:layout_marginStart="20dp"
-                android:layout_marginTop="20dp"
-                android:layout_marginEnd="20dp"
-                android:layout_marginBottom="20dp">
-
-            </SeekBar>
-
-        </RelativeLayout>
-
-        <RelativeLayout
-            android:layout_width="match_parent"
-            android:layout_height="60dp">
-
-            <TextView
-                android:id="@+id/txtsstart"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentStart="false"
-                android:layout_centerInParent="true"
-                android:layout_marginStart="20dp"
-                android:text="0:10"
-                android:textColor="@color/white"
-                android:textSize="14sp">
-
-            </TextView>
-
-            <TextView
-                android:id="@+id/txtDivisor"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentStart="false"
-                android:layout_centerInParent="true"
-                android:layout_marginStart="20dp"
-                android:layout_toRightOf="@+id/txtsstart"
-                android:text="/  "
-                android:textColor="@color/white"
-                android:textSize="14sp">
-
-            </TextView>
-
-            <TextView
-                android:id="@+id/txtsstop"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentEnd="false"
-                android:layout_centerInParent="true"
-                android:layout_marginEnd="20dp"
-                android:layout_toRightOf="@+id/txtDivisor"
-                android:text="4:10"
-                android:textColor="@color/white"
-                android:textSize="14sp">
-
-            </TextView>
-        </RelativeLayout>
-
     </LinearLayout>
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="225dp"
-        android:layout_weight="3">
-
-        <RelativeLayout
-            android:layout_width="match_parent"
-            android:layout_height="match_parent">
-
-            <Button
-                android:id="@+id/btnplay"
-                android:layout_width="70dp"
-                android:layout_height="70dp"
-                android:layout_centerHorizontal="true"
-                android:background="@drawable/pause">
-
-            </Button>
-
-            <Button
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:id="@+id/btnnext"
-                android:layout_toRightOf="@+id/btnplay"
-                android:layout_marginTop="15dp"
-                android:background="@drawable/next">
-
-            </Button>
-
-            <Button
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:id="@+id/btnprev"
-                android:layout_toLeftOf="@+id/btnplay"
-                android:layout_marginTop="15dp"
-                android:background="@drawable/previous">
-
-            </Button>
-
-            <Button
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:id="@+id/btnff"
-                android:layout_toRightOf="@+id/btnnext"
-                android:layout_marginTop="20dp"
-                android:layout_marginLeft="15dp"
-                android:background="@drawable/fastforward">
-
-            </Button>
-
-            <Button
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:id="@+id/btnfr"
-                android:layout_toLeftOf="@+id/btnprev"
-                android:layout_marginTop="20dp"
-                android:layout_marginLeft="15dp"
-                android:background="@drawable/rewind">
-            </Button>
-
-
-        </RelativeLayout>
-    </LinearLayout>
-</LinearLayout>
+</FrameLayout>

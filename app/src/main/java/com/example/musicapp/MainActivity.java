@@ -35,10 +35,10 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         listView=findViewById(R.id.listViewSong);
 
-        TextView txtVersion = findViewById(R.id.txtVersion);
         try {
-            String versionName = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
-            txtVersion.setText("v" + versionName);
+            android.content.pm.PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+            String title = "Music App v" + pInfo.versionName + " (" + pInfo.versionCode + ")";
+            getSupportActionBar().setTitle(title);
         } catch (PackageManager.NameNotFoundException ignored) {}
 
         runtimePermission();

@@ -2,6 +2,14 @@ plugins {
     id 'com.android.application'
 }
 
+def versionPropsFile = rootProject.file('version.properties')
+def versionProps = new Properties()
+versionProps.load(new FileInputStream(versionPropsFile))
+def vMajor = versionProps['major'].toInteger()
+def vMinor = versionProps['minor'].toInteger()
+def vPatch = versionProps['patch'].toInteger()
+def vBuild = versionProps['build'].toInteger()
+
 android {
     compileSdk 32
 
@@ -9,8 +17,8 @@ android {
         applicationId "com.example.musicapp"
         minSdk 21
         targetSdk 32
-        versionCode 1
-        versionName "1.0"
+        versionCode vBuild
+        versionName "${vMajor}.${vMinor}.${vPatch}"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
