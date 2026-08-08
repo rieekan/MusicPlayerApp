@@ -39,6 +39,8 @@ public class PlayerActivity extends AppCompatActivity {
     private AudioFocusRequest audioFocusRequest;
     private boolean resumeOnFocusGain = false;
     private Handler handler;
+    private Runnable pendingFocusLossPause;
+    private static final int FOCUS_LOSS_DEBOUNCE_MS = 400; // short system chimes (e.g. charge-complete tone) shouldn't pause playback
 
     private final AudioManager.OnAudioFocusChangeListener focusChangeListener =
         new AudioManager.OnAudioFocusChangeListener() {
@@ -46,6 +48,11 @@ public class PlayerActivity extends AppCompatActivity {
             public void onAudioFocusChange(int focusChange) {
                 switch (focusChange) {
                     case AudioManager.AUDIOFOCUS_GAIN:
+                        if (pendingFocusLossPause != null) {
+                            // Focus loss didn't outlast the debounce window — never actually paused, nothing to resume
+                            handler.removeCallbacks(pendingFocusLossPause);
+                            pendingFocusLossPause = null;
+                        }
                         if (resumeOnFocusGain && mediaPlayer != null && !mediaPlayer.isPlaying()) {
                             mediaPlayer.start();
                             btnplay.setImageResource(R.drawable.pause);
@@ -54,10 +61,19 @@ public class PlayerActivity extends AppCompatActivity {
                         break;
                     case AudioManager.AUDIOFOCUS_LOSS:
                     case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT:
-                        if (mediaPlayer != null && mediaPlayer.isPlaying()) {
-                            resumeOnFocusGain = true;
-                            mediaPlayer.pause();
-                            btnplay.setImageResource(R.drawable.play);
+                        if (mediaPlayer != null && mediaPlayer.isPlaying() && pendingFocusLossPause == null) {
+                            pendingFocusLossPause = new Runnable() {
+                                @Override
+                                public void run() {
+                                    pendingFocusLossPause = null;
+                                    if (mediaPlayer != null && mediaPlayer.isPlaying()) {
+                                        resumeOnFocusGain = true;
+                                        mediaPlayer.pause();
+                                        btnplay.setImageResource(R.drawable.play);
+                                    }
+                                }
+                            };
+                            handler.postDelayed(pendingFocusLossPause, FOCUS_LOSS_DEBOUNCE_MS);
                         }
                         break;
                     case AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK:
@@ -142,13 +158,14 @@ public class PlayerActivity extends AppCompatActivity {
         sname = mySongs.get(position).getName();
         txtsname.setText(sname);
 
+        handler = new Handler();
+
         mediaPlayer = MediaPlayer.create(getApplicationContext(), uri);
         mediaPlayer.setLooping(isLooping);
         updateLoopButtonTint();
         requestAudioFocus();
         mediaPlayer.start();
 
-        handler = new Handler();
         final int seekbarDelay = 249;
 
         seekmusic.setMax(mediaPlayer.getDuration());
