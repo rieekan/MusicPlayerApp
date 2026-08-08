@@ -50,6 +50,10 @@ Two-activity app with no navigation library, ViewModel, or LiveData:
 - Fast-forward and rewind seek by a fixed 1-second offset (`mediaPlayer.seekTo(position ± 1000)`).
 - Song list and current position are passed between activities as `ArrayList<File>` and `int` extras on the `Intent`.
 
+## App Icon
+
+Black tenor/C-clef on white, generated from a real music-notation font (not a plain Unicode glyph — the Unicode C-clef codepoint is unimplemented in every available font). Fully reproducible from files in this repo, no network needed: `python TOOLING/icon/generate_icon.py` (see `TOOLING/icon/generate_icon.py` docstring and `memory/project_app_icon.md` for the why/how).
+
 ## Dependencies
 
 | Library | Purpose |
