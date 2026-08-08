@@ -28,7 +28,6 @@ public class PlayerActivity extends AppCompatActivity {
     ImageButton btnplay, btnnext, btnprev, btnff, btnfr, btnloop;
     TextView txtsname, txtsstart, txtstop;
     SeekBar seekmusic;
-    Thread updateseekbar;
     String sname;
     public static final String EXTRA_NAME = "song_name";
     static MediaPlayer mediaPlayer;
@@ -149,34 +148,17 @@ public class PlayerActivity extends AppCompatActivity {
         requestAudioFocus();
         mediaPlayer.start();
 
-        updateseekbar=new Thread()
-        {
-            @Override
-            public void run()
-            {
-                int totalduration = mediaPlayer.getDuration();
-                int currentposition=0;
+        handler = new Handler();
+        final int seekbarDelay = 249;
 
-                while(currentposition<totalduration)
-                {
-                    try{
-                        sleep(500);
-                        currentposition=mediaPlayer.getCurrentPosition();
-                        seekmusic.setProgress(currentposition);
-                    }
-                    catch(InterruptedException e)
-                    {
-                        return; // onDestroy interrupted the thread — exit cleanly
-                    }
-                    catch(IllegalStateException e)
-                    {
-                        e.printStackTrace();
-                    }
-                }
-            }
-        };
         seekmusic.setMax(mediaPlayer.getDuration());
-        updateseekbar.start();
+        handler.postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                seekmusic.setProgress(mediaPlayer.getCurrentPosition());
+                handler.postDelayed(this, seekbarDelay);
+            }
+        }, seekbarDelay);
 
         seekmusic.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override
@@ -198,7 +180,6 @@ public class PlayerActivity extends AppCompatActivity {
         String endTime=createTime(mediaPlayer.getDuration());
         txtstop.setText(endTime);
 
-        handler = new Handler();
         final int delay=1000;
 
         handler.postDelayed(new Runnable() {
@@ -297,7 +278,6 @@ public class PlayerActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
-        if (updateseekbar != null) updateseekbar.interrupt();
         if (handler != null) handler.removeCallbacksAndMessages(null);
         abandonAudioFocus();
         if (mediaPlayer != null) {
