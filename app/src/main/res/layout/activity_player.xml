@@ -133,6 +133,17 @@
                     android:background="@android:color/transparent">
                 </ImageButton>
 
+                <ImageButton
+                    android:id="@+id/btnloop"
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:layout_toRightOf="@+id/btnff"
+                    android:layout_centerVertical="true"
+                    android:layout_marginLeft="12dp"
+                    android:src="@drawable/loop"
+                    android:background="@android:color/transparent">
+                </ImageButton>
+
             </RelativeLayout>
 
         </LinearLayout>

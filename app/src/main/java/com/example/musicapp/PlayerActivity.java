@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
 import android.content.Intent;
+import android.graphics.PorterDuff;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
@@ -18,11 +19,13 @@ import android.widget.ImageButton;
 import android.widget.SeekBar;
 import android.widget.TextView;
 
+import androidx.core.content.ContextCompat;
+
 import java.io.File;
 import java.util.List;
 
 public class PlayerActivity extends AppCompatActivity {
-    ImageButton btnplay, btnnext, btnprev, btnff, btnfr;
+    ImageButton btnplay, btnnext, btnprev, btnff, btnfr, btnloop;
     TextView txtsname, txtsstart, txtstop;
     SeekBar seekmusic;
     Thread updateseekbar;
@@ -31,6 +34,7 @@ public class PlayerActivity extends AppCompatActivity {
     static MediaPlayer mediaPlayer;
     int position;
     List<File> mySongs;
+    boolean isLooping = false;
 
     private AudioManager audioManager;
     private AudioFocusRequest audioFocusRequest;
@@ -114,6 +118,7 @@ public class PlayerActivity extends AppCompatActivity {
         btnplay=findViewById(R.id.btnplay);
         btnff=findViewById(R.id.btnff);
         btnfr=findViewById(R.id.btnfr);
+        btnloop=findViewById(R.id.btnloop);
         txtsname=findViewById(R.id.txtsn);
         txtsstart=findViewById(R.id.txtsstart);
         txtstop=findViewById(R.id.txtsstop);
@@ -139,7 +144,8 @@ public class PlayerActivity extends AppCompatActivity {
         txtsname.setText(sname);
 
         mediaPlayer = MediaPlayer.create(getApplicationContext(), uri);
-        mediaPlayer.setLooping(true);
+        mediaPlayer.setLooping(isLooping);
+        updateLoopButtonTint();
         requestAudioFocus();
         mediaPlayer.start();
 
@@ -249,6 +255,7 @@ public class PlayerActivity extends AppCompatActivity {
                 position=((position+1)%mySongs.size());
                 Uri u=Uri.parse(mySongs.get(position).toString());
                 mediaPlayer=MediaPlayer.create(getApplicationContext(), u);
+                mediaPlayer.setLooping(isLooping);
                 sname=mySongs.get(position).getName();
                 txtsname.setText(sname);
                 mediaPlayer.start();
@@ -264,12 +271,27 @@ public class PlayerActivity extends AppCompatActivity {
                 position=((position-1)<0)?(mySongs.size()-1):(position-1);
                 Uri u=Uri.parse(mySongs.get(position).toString());
                 mediaPlayer=MediaPlayer.create(getApplicationContext(), u);
+                mediaPlayer.setLooping(isLooping);
                 sname=mySongs.get(position).getName();
                 txtsname.setText(sname);
                 mediaPlayer.start();
                 btnplay.setImageResource(R.drawable.pause);
             }
         });
+
+        btnloop.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View view) {
+                isLooping = !isLooping;
+                mediaPlayer.setLooping(isLooping);
+                updateLoopButtonTint();
+            }
+        });
+    }
+
+    private void updateLoopButtonTint() {
+        int color = ContextCompat.getColor(this, isLooping ? R.color.electric_blue : R.color.medium_feldgrau);
+        btnloop.setColorFilter(color, PorterDuff.Mode.SRC_IN);
     }
 
     @Override
