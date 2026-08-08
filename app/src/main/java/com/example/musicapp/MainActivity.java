@@ -81,6 +81,9 @@ public class MainActivity extends AppCompatActivity {
                     } else
                         if (singlefile.getName().endsWith(".webm")) {
                         arrayList.add(singlefile);
+                    } else
+                        if (singlefile.getName().endsWith(".mp3")) {
+                        arrayList.add(singlefile);
                     }
                 }
             }
