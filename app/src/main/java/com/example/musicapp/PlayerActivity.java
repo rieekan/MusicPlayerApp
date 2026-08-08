@@ -256,6 +256,8 @@ public class PlayerActivity extends AppCompatActivity {
                 mediaPlayer.setLooping(isLooping);
                 sname=mySongs.get(position).getName();
                 txtsname.setText(sname);
+                seekmusic.setMax(mediaPlayer.getDuration());
+                txtstop.setText(createTime(mediaPlayer.getDuration()));
                 mediaPlayer.start();
                 btnplay.setImageResource(R.drawable.pause);
             }
@@ -272,6 +274,8 @@ public class PlayerActivity extends AppCompatActivity {
                 mediaPlayer.setLooping(isLooping);
                 sname=mySongs.get(position).getName();
                 txtsname.setText(sname);
+                seekmusic.setMax(mediaPlayer.getDuration());
+                txtstop.setText(createTime(mediaPlayer.getDuration()));
                 mediaPlayer.start();
                 btnplay.setImageResource(R.drawable.pause);
             }
