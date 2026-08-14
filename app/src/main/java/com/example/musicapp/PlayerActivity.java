@@ -171,7 +171,7 @@ public class PlayerActivity extends AppCompatActivity {
         handler.postDelayed(new Runnable() {
             @Override
             public void run() {
-                seekmusic.setProgress(mediaPlayer.getCurrentPosition());
+                seekmusic.setProgress(Math.min(mediaPlayer.getCurrentPosition(), mediaPlayer.getDuration()));
                 handler.postDelayed(this, seekbarDelay);
             }
         }, seekbarDelay);
@@ -201,7 +201,7 @@ public class PlayerActivity extends AppCompatActivity {
         handler.postDelayed(new Runnable() {
             @Override
             public void run() {
-                String currentTime=createTime(mediaPlayer.getCurrentPosition());
+                String currentTime=createTime(Math.min(mediaPlayer.getCurrentPosition(), mediaPlayer.getDuration()));
                 txtsstart.setText(currentTime);
                 handler.postDelayed(this, delay);
             }
@@ -278,6 +278,8 @@ public class PlayerActivity extends AppCompatActivity {
             public void onCompletion(MediaPlayer mp) {
                 // Looping tracks never fire onCompletion, so this only runs when playback has actually stopped
                 btnplay.setImageResource(R.drawable.play);
+                seekmusic.setProgress(mp.getDuration());
+                txtsstart.setText(createTime(mp.getDuration()));
             }
         });
     }
