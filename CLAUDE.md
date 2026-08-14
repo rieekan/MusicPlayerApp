@@ -47,7 +47,6 @@ Two-activity app with no navigation library, ViewModel, or LiveData:
 
 - `MainActivity.findSong()` filters for `.mp4`, `.webm`, and `.mp3` extensions (`.wav` matching is present but commented out). If adding support for other formats, update the filter conditions there.
 - `PlayerActivity` manages `MediaPlayer` lifecycle entirely within the Activity — no background `Service`. Rotation or backgrounding will interrupt playback.
-- Fast-forward and rewind seek by a fixed 1-second offset (`mediaPlayer.seekTo(position ± 1000)`).
 - Song list and current position are passed between activities as `ArrayList<File>` and `int` extras on the `Intent`.
 
 ## App Icon
