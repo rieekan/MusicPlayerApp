@@ -160,6 +160,7 @@ public class PlayerActivity extends AppCompatActivity {
 
         mediaPlayer = MediaPlayer.create(getApplicationContext(), uri);
         mediaPlayer.setLooping(isLooping);
+        attachCompletionListener();
         updateLoopButtonTint();
         requestAudioFocus();
         mediaPlayer.start();
@@ -232,6 +233,7 @@ public class PlayerActivity extends AppCompatActivity {
                 Uri u=Uri.parse(mySongs.get(position).toString());
                 mediaPlayer=MediaPlayer.create(getApplicationContext(), u);
                 mediaPlayer.setLooping(isLooping);
+                attachCompletionListener();
                 sname=mySongs.get(position).getName();
                 txtsname.setText(sname);
                 seekmusic.setMax(mediaPlayer.getDuration());
@@ -250,6 +252,7 @@ public class PlayerActivity extends AppCompatActivity {
                 Uri u=Uri.parse(mySongs.get(position).toString());
                 mediaPlayer=MediaPlayer.create(getApplicationContext(), u);
                 mediaPlayer.setLooping(isLooping);
+                attachCompletionListener();
                 sname=mySongs.get(position).getName();
                 txtsname.setText(sname);
                 seekmusic.setMax(mediaPlayer.getDuration());
@@ -265,6 +268,16 @@ public class PlayerActivity extends AppCompatActivity {
                 isLooping = !isLooping;
                 mediaPlayer.setLooping(isLooping);
                 updateLoopButtonTint();
+            }
+        });
+    }
+
+    private void attachCompletionListener() {
+        mediaPlayer.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+            @Override
+            public void onCompletion(MediaPlayer mp) {
+                // Looping tracks never fire onCompletion, so this only runs when playback has actually stopped
+                btnplay.setImageResource(R.drawable.play);
             }
         });
     }
