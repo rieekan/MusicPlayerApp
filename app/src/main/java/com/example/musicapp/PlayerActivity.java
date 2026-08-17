@@ -171,7 +171,9 @@ public class PlayerActivity extends AppCompatActivity {
         handler.postDelayed(new Runnable() {
             @Override
             public void run() {
-                seekmusic.setProgress(Math.min(mediaPlayer.getCurrentPosition(), mediaPlayer.getDuration()));
+                if (mediaPlayer.isPlaying()) {
+                    seekmusic.setProgress(Math.min(mediaPlayer.getCurrentPosition(), mediaPlayer.getDuration()));
+                }
                 handler.postDelayed(this, seekbarDelay);
             }
         }, seekbarDelay);
@@ -201,8 +203,10 @@ public class PlayerActivity extends AppCompatActivity {
         handler.postDelayed(new Runnable() {
             @Override
             public void run() {
-                String currentTime=createTime(Math.min(mediaPlayer.getCurrentPosition(), mediaPlayer.getDuration()));
-                txtsstart.setText(currentTime);
+                if (mediaPlayer.isPlaying()) {
+                    String currentTime=createTime(Math.min(mediaPlayer.getCurrentPosition(), mediaPlayer.getDuration()));
+                    txtsstart.setText(currentTime);
+                }
                 handler.postDelayed(this, delay);
             }
         }, delay);
