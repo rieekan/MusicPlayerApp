@@ -35,17 +35,24 @@ Use `gradlew.bat` instead of `./gradlew` on Windows CMD. Android SDK path is con
 
 ## Architecture
 
-Two-activity app with no navigation library, ViewModel, or LiveData:
+Four-activity app with no navigation library, ViewModel, or LiveData:
 
-- **`MainActivity`** — entry point. Requests `READ_EXTERNAL_STORAGE` at runtime via the Dexter library, then recursively scans the filesystem for audio files and populates a `ListView` using an inline `BaseAdapter` subclass (`customAdapter`).
+- **`MainActivity2`** — entry point (launcher). Requests `READ_EXTERNAL_STORAGE` at runtime via the Dexter library, recursively scans the filesystem for audio files, groups them into `Album`s, and populates a 2-column `GridView` using an inline `BaseAdapter` subclass (`albumAdapter`).
+
+- **`MainActivity`** — the original flat-list entry point. Still present and functional but no longer wired to the `LAUNCHER` intent-filter; kept as a reference/rollback copy of the pre-Albums UI.
+
+- **`TrackSelectionActivity`** — receives one album's track list (`ArrayList<File>`) plus album/artist name via `Intent` extras, and shows them in a `ListView` (same row layout/adapter pattern as `MainActivity`'s original list). Tapping a track launches `PlayerActivity` exactly as `MainActivity` used to.
 
 - **`PlayerActivity`** — receives the song list and current index via `Intent` extras. Manages a `MediaPlayer` instance directly (no Service), updates a `SeekBar` on a background `Thread` (500 ms poll), and displays elapsed/total time via a `Handler`.
+
+- **`Album`** — plain data holder (`name`, `artist`, `coverArt` bytes, `tracks`) used to group scanned files for the grid.
 
 - **`DatabaseHelper`** — empty stub class, currently unused.
 
 ## Key Implementation Notes
 
-- `MainActivity.findSong()` filters for `.mp4`, `.webm`, and `.mp3` extensions (`.wav` matching is present but commented out). If adding support for other formats, update the filter conditions there.
+- `findSong()` (duplicated in `MainActivity`, `MainActivity2`) filters for `.mp4`, `.webm`, and `.mp3` extensions (`.wav` matching is present but commented out). If adding support for other formats, update the filter conditions in both places.
+- `MainActivity2.buildAlbums()` groups tracks by the `MediaMetadataRetriever` `ALBUM` tag (embedded cover art via `getEmbeddedPicture()`), falling back to the containing folder name when a file has no album tag. Files with no tags that all live in one flat folder will collapse into a single album — this is a data/organization issue, not a bug.
 - `PlayerActivity` manages `MediaPlayer` lifecycle entirely within the Activity — no background `Service`. Rotation or backgrounding will interrupt playback.
 - Song list and current position are passed between activities as `ArrayList<File>` and `int` extras on the `Intent`.
 
