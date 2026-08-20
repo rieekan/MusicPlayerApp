@@ -6,10 +6,21 @@
     android:background="@color/black"
     tools:context=".MainActivity2">
 
+    <Button
+        android:id="@+id/btnUpdate"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentTop="true"
+        android:text="Update"
+        android:textSize="14sp"
+        android:visibility="gone" />
+
     <GridView
         android:id="@+id/gridAlbums"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_below="@id/btnUpdate"
+        android:layout_alignParentBottom="true"
         android:numColumns="2"
         android:verticalSpacing="12dp"
         android:horizontalSpacing="12dp"

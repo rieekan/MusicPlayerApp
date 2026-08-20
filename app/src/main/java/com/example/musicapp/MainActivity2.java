@@ -1,6 +1,7 @@
 package com.example.musicapp;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.FileProvider;
 
 import android.Manifest;
 import android.content.Intent;
@@ -8,15 +9,18 @@ import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.media.MediaMetadataRetriever;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
 import android.widget.BaseAdapter;
+import android.widget.Button;
 import android.widget.GridView;
 import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import com.karumi.dexter.Dexter;
 import com.karumi.dexter.PermissionToken;
@@ -25,13 +29,28 @@ import com.karumi.dexter.listener.PermissionGrantedResponse;
 import com.karumi.dexter.listener.PermissionRequest;
 import com.karumi.dexter.listener.single.PermissionListener;
 
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 
 public class MainActivity2 extends AppCompatActivity {
+
+    private static final String VERSION_CHECK_URL = "https://bryanlloydpayneconsulting.com/api/v1/app-version/musicplayer";
+    private static final String APK_DOWNLOAD_URL = "https://bryanlloydpayneconsulting.com/downloads/musicplayerapp_debug.apk";
+
     GridView gridView;
     ArrayList<Album> albums;
+    private int currentVersionCode = -1;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -41,11 +60,13 @@ public class MainActivity2 extends AppCompatActivity {
 
         try {
             android.content.pm.PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+            currentVersionCode = pInfo.versionCode;
             String title = "Music App v" + pInfo.versionName + " (" + pInfo.versionCode + ")";
             getSupportActionBar().setTitle(title);
         } catch (PackageManager.NameNotFoundException ignored) {}
 
         runtimePermission();
+        checkForUpdate();
     }
 
     public void runtimePermission()
@@ -192,5 +213,99 @@ public class MainActivity2 extends AppCompatActivity {
 
             return myView;
         }
+    }
+
+    private void checkForUpdate() {
+        if (currentVersionCode < 0) return;
+
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(VERSION_CHECK_URL);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(10000);
+                conn.setReadTimeout(10000);
+
+                if (conn.getResponseCode() == 200) {
+                    String body = readStream(conn.getInputStream());
+                    JSONObject json = new JSONObject(body);
+                    int remoteVersionCode = json.getInt("versionCode");
+                    String remoteVersionName = json.getString("versionName");
+
+                    if (remoteVersionCode > currentVersionCode) {
+                        runOnUiThread(() -> showUpdateButton(remoteVersionName));
+                    }
+                }
+            } catch (IOException | org.json.JSONException e) {
+                // Silent failure - update-check is a background convenience, not critical path.
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }).start();
+    }
+
+    private void showUpdateButton(String versionName) {
+        Button btnUpdate = findViewById(R.id.btnUpdate);
+        btnUpdate.setText("Update to version " + versionName);
+        btnUpdate.setVisibility(View.VISIBLE);
+        btnUpdate.setOnClickListener(v -> downloadAndInstallUpdate());
+    }
+
+    private void downloadAndInstallUpdate() {
+        Toast.makeText(this, "Downloading update...", Toast.LENGTH_SHORT).show();
+
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                URL url = new URL(APK_DOWNLOAD_URL);
+                conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+                conn.setConnectTimeout(15000);
+                conn.setReadTimeout(30000);
+
+                int code = conn.getResponseCode();
+                if (code != 200) {
+                    runOnUiThread(() -> Toast.makeText(this, "Download failed (" + code + ").", Toast.LENGTH_LONG).show());
+                    return;
+                }
+
+                File updatesDir = new File(getCacheDir(), "updates");
+                updatesDir.mkdirs();
+                File apkFile = new File(updatesDir, "musicapp_update.apk");
+
+                try (InputStream in = conn.getInputStream();
+                     FileOutputStream out = new FileOutputStream(apkFile)) {
+                    byte[] buffer = new byte[8192];
+                    int read;
+                    while ((read = in.read(buffer)) != -1) {
+                        out.write(buffer, 0, read);
+                    }
+                }
+
+                runOnUiThread(() -> installApk(apkFile));
+            } catch (IOException e) {
+                runOnUiThread(() -> Toast.makeText(this, "Download failed: " + e.getMessage(), Toast.LENGTH_LONG).show());
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }).start();
+    }
+
+    private void installApk(File apkFile) {
+        Uri apkUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apkFile);
+        Intent installIntent = new Intent(Intent.ACTION_VIEW);
+        installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
+        installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivity(installIntent);
+    }
+
+    private String readStream(InputStream is) throws IOException {
+        StringBuilder sb = new StringBuilder();
+        try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = reader.readLine()) != null) sb.append(line);
+        }
+        return sb.toString();
     }
 }
