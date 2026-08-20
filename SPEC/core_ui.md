@@ -12,12 +12,20 @@ Defined in `app/src/main/res/values/colors.xml`:
 | `black` | `#000000` | Song list background; player fallback background |
 | `white` | `#FFFFFF` | Song title text |
 
-## MainActivity — Song List Screen
+## TrackSelectionActivity — Track List Screen
 
-- Action bar title: `"Music App vX.Y.Z (build)"` — set at runtime from `PackageManager`
+Reached by tapping an album on the Album Grid screen (`MainActivity2`, the current launcher).
+`list_item.xml` is shared with the legacy `MainActivity` (flat list, no longer wired to the
+launcher — kept as a rollback copy), so changes here affect both.
+
+- Action bar title: album name; subtitle: artist name
 - Background: black
 - ListView: transparent divider, `4dp` divider height, `8dp` padding
-- List item (`list_item.xml`): CardView, `4dp` margin-top, `4dp` internal padding, `32×32dp` music icon, `32dp` tall song name TextView with marquee scroll
+- List item (`list_item.xml`): CardView, `4dp` margin-top, `4dp` internal padding, `32×32dp`
+  track icon (`@mipmap/ic_launcher`, the app's C-clef logo — white background, black glyph),
+  `32dp` tall song name TextView with marquee scroll
+- Row and icon background: `@drawable/list_bg`, solid black, **no border** — it had a `1dp`
+  red (`#FF362E`) stroke around both the row and the icon until 2026-08-20; removed, solid black only now
 
 ## PlayerActivity — Now Playing Screen
 
