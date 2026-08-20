@@ -41,6 +41,8 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 
 public class MainActivity2 extends AppCompatActivity {
@@ -137,17 +139,23 @@ public class MainActivity2 extends AppCompatActivity {
     // containing folder name when a file has no album tag (e.g. an untagged rip organized by folder).
     private ArrayList<Album> buildAlbums(ArrayList<File> songs) {
         LinkedHashMap<String, Album> byName = new LinkedHashMap<>();
+        // File.listFiles() (the source of `songs`, via findSong()) makes no ordering
+        // guarantee - track numbers are captured here, in the same metadata pass, so each
+        // album's tracks can be sorted into real track order below instead of filesystem order.
+        HashMap<File, Integer> trackNumbers = new HashMap<>();
         MediaMetadataRetriever retriever = new MediaMetadataRetriever();
 
         for (File song : songs) {
             String albumName = null;
             String artistName = null;
             byte[] art = null;
+            Integer trackNumber = null;
             try {
                 retriever.setDataSource(song.getAbsolutePath());
                 albumName = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM);
                 artistName = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
                 art = retriever.getEmbeddedPicture();
+                trackNumber = parseTrackNumber(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER));
             } catch (Exception ignored) {}
 
             if (albumName == null || albumName.trim().isEmpty()) {
@@ -168,10 +176,35 @@ public class MainActivity2 extends AppCompatActivity {
                 album.coverArt = art;
             }
             album.tracks.add(song);
+            trackNumbers.put(song, trackNumber);
         }
 
         retriever.release();
+
+        for (Album album : byName.values()) {
+            Collections.sort(album.tracks, (a, b) -> {
+                Integer ta = trackNumbers.get(a);
+                Integer tb = trackNumbers.get(b);
+                if (ta == null && tb == null) return 0;
+                if (ta == null) return 1;  // untagged tracks sort after tagged ones, not scrambled among them
+                if (tb == null) return -1;
+                return Integer.compare(ta, tb);
+            });
+        }
+
         return new ArrayList<>(byName.values());
+    }
+
+    // MediaMetadataRetriever reports the CD track number as "N" or "N/Total" - either form
+    // is valid ID3, so the "/Total" part (if present) is stripped before parsing.
+    private Integer parseTrackNumber(String raw) {
+        if (raw == null) return null;
+        String numPart = raw.contains("/") ? raw.substring(0, raw.indexOf('/')) : raw;
+        try {
+            return Integer.parseInt(numPart.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
     }
 
     class albumAdapter extends BaseAdapter
