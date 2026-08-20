@@ -10,8 +10,10 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.media.MediaMetadataRetriever;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -53,6 +55,7 @@ public class MainActivity2 extends AppCompatActivity {
     GridView gridView;
     ArrayList<Album> albums;
     private int currentVersionCode = -1;
+    private File pendingInstallApk;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -326,11 +329,36 @@ public class MainActivity2 extends AppCompatActivity {
     }
 
     private void installApk(File apkFile) {
+        // "Install unknown apps" is a special per-app Settings toggle (Android 8+), off by
+        // default - it is NOT covered by the REQUEST_INSTALL_PACKAGES manifest declaration
+        // alone, and there's no runtime-permission dialog for it. Without this check the
+        // system silently blocks the install and the old app (with its Update button) is
+        // all that's left, which reads as "nothing happened."
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !getPackageManager().canRequestPackageInstalls()) {
+            pendingInstallApk = apkFile;
+            Toast.makeText(this, "Allow \"Install unknown apps\" for Music Player, then come back here - the install will continue automatically.", Toast.LENGTH_LONG).show();
+            startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + getPackageName())));
+            return;
+        }
+
         Uri apkUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", apkFile);
         Intent installIntent = new Intent(Intent.ACTION_VIEW);
         installIntent.setDataAndType(apkUri, "application/vnd.android.package-archive");
         installIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
         startActivity(installIntent);
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Resumes an install that was interrupted to send the user to the "Install unknown
+        // apps" Settings screen - retries automatically once they've granted it and come back.
+        if (pendingInstallApk != null
+                && (Build.VERSION.SDK_INT < Build.VERSION_CODES.O || getPackageManager().canRequestPackageInstalls())) {
+            File apkFile = pendingInstallApk;
+            pendingInstallApk = null;
+            installApk(apkFile);
+        }
     }
 
     private String readStream(InputStream is) throws IOException {
