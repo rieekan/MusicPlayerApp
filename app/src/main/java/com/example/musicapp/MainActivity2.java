@@ -241,7 +241,7 @@ public class MainActivity2 extends AppCompatActivity {
             if (art != null) {
                 imgArt.setImageBitmap(art);
             } else {
-                imgArt.setImageResource(R.drawable.ic_baseline_library_music_24);
+                imgArt.setImageResource(R.mipmap.ic_launcher);
             }
 
             return myView;
