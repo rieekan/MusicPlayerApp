@@ -20,6 +20,9 @@
             android:name=".TrackSelectionActivity"
             android:exported="false" />
         <activity
+            android:name=".NewMusicActivity"
+            android:exported="false" />
+        <activity
             android:name=".MainActivity"
             android:exported="false" />
         <activity

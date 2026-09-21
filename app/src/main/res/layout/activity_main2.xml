@@ -15,11 +15,41 @@
         android:textSize="14sp"
         android:visibility="gone" />
 
+    <LinearLayout
+        android:id="@+id/bannerNewMusic"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_below="@id/btnUpdate"
+        android:orientation="horizontal"
+        android:background="@color/purple_700"
+        android:gravity="center_vertical"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/txtNewMusicBanner"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:padding="14dp"
+            android:textColor="@color/white"
+            android:textSize="14sp"
+            android:text="Download new music?" />
+
+        <TextView
+            android:id="@+id/btnDismissBanner"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:padding="14dp"
+            android:textColor="@color/white"
+            android:textSize="16sp"
+            android:text="✕" />
+    </LinearLayout>
+
     <GridView
         android:id="@+id/gridAlbums"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/btnUpdate"
+        android:layout_below="@id/bannerNewMusic"
         android:layout_alignParentBottom="true"
         android:numColumns="2"
         android:verticalSpacing="12dp"

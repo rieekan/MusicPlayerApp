@@ -10,6 +10,16 @@ def vMinor = versionProps['minor'].toInteger()
 def vPatch = versionProps['patch'].toInteger()
 def vBuild = versionProps['build'].toInteger()
 
+// MusicAdmin sync (2026-09-21) - the API key is a secret and does NOT belong in checked-in
+// source, unlike the plain URL constants already hardcoded in MainActivity2 - read from the
+// gitignored local.properties instead, same file that already holds sdk.dir.
+def localPropsFile = rootProject.file('local.properties')
+def localProps = new Properties()
+if (localPropsFile.exists()) {
+    localProps.load(new FileInputStream(localPropsFile))
+}
+def syncApiKey = localProps.getProperty('sync.apiKey', '')
+
 android {
     compileSdk 32
 
@@ -19,8 +29,13 @@ android {
         targetSdk 32
         versionCode vBuild
         versionName "${vMajor}.${vMinor}.${vPatch}"
+        buildConfigField "String", "SYNC_API_KEY", "\"${syncApiKey}\""
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 
     buildTypes {

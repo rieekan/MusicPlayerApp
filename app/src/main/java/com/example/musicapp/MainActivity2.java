@@ -31,6 +31,7 @@ import com.karumi.dexter.listener.PermissionGrantedResponse;
 import com.karumi.dexter.listener.PermissionRequest;
 import com.karumi.dexter.listener.single.PermissionListener;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -45,7 +46,9 @@ import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.Set;
 
 public class MainActivity2 extends AppCompatActivity {
 
@@ -122,6 +125,15 @@ public class MainActivity2 extends AppCompatActivity {
     {
         File musicFolder = new File(Environment.getExternalStorageDirectory(), "MusicPlayerApp");
         ArrayList<File> mySongs = findSong(musicFolder);
+        // App-specific external storage (getExternalFilesDir) - where SyncClient-downloaded
+        // "new music" tracks land (2026-09-21). No storage permission needed for this
+        // location on any Android version, unlike the public folder above, but it also isn't
+        // covered by that scan - both roots have to be searched or downloaded tracks would
+        // never show up here after they land.
+        File appSongsFolder = getExternalFilesDir(null);
+        if (appSongsFolder != null) {
+            mySongs.addAll(findSong(appSongsFolder));
+        }
         albums = buildAlbums(mySongs);
 
         albumAdapter albumAdapter = new albumAdapter();
@@ -136,6 +148,8 @@ public class MainActivity2 extends AppCompatActivity {
                         .putExtra("albumArtist", album.artist));
             }
         });
+
+        checkForNewMusic();
     }
 
     // Groups the flat file scan into albums using embedded ID3 tags, falling back to the
@@ -146,17 +160,23 @@ public class MainActivity2 extends AppCompatActivity {
         // guarantee - track numbers are captured here, in the same metadata pass, so each
         // album's tracks can be sorted into real track order below instead of filesystem order.
         HashMap<File, Integer> trackNumbers = new HashMap<>();
+        // Same ordering hazard as trackNumbers above - captured per-file here, then read
+        // back out AFTER album.tracks is sorted below, so trackTitles stays index-aligned
+        // with the now-reordered tracks list instead of the original scan order.
+        HashMap<File, String> trackTitlesByFile = new HashMap<>();
         MediaMetadataRetriever retriever = new MediaMetadataRetriever();
 
         for (File song : songs) {
             String albumName = null;
             String artistName = null;
+            String titleTag = null;
             byte[] art = null;
             Integer trackNumber = null;
             try {
                 retriever.setDataSource(song.getAbsolutePath());
                 albumName = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ALBUM);
                 artistName = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
+                titleTag = retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE);
                 art = retriever.getEmbeddedPicture();
                 trackNumber = parseTrackNumber(retriever.extractMetadata(MediaMetadataRetriever.METADATA_KEY_CD_TRACK_NUMBER));
             } catch (Exception ignored) {}
@@ -167,6 +187,9 @@ public class MainActivity2 extends AppCompatActivity {
             if (artistName == null || artistName.trim().isEmpty()) {
                 artistName = "Unknown Artist";
             }
+            String title = (titleTag != null && !titleTag.trim().isEmpty())
+                    ? titleTag
+                    : song.getName().replaceFirst("\\.(mp3|wav|mp4|webm)$", "");
 
             Album album = byName.get(albumName);
             if (album == null) {
@@ -180,6 +203,7 @@ public class MainActivity2 extends AppCompatActivity {
             }
             album.tracks.add(song);
             trackNumbers.put(song, trackNumber);
+            trackTitlesByFile.put(song, title);
         }
 
         retriever.release();
@@ -193,6 +217,9 @@ public class MainActivity2 extends AppCompatActivity {
                 if (tb == null) return -1;
                 return Integer.compare(ta, tb);
             });
+            for (File song : album.tracks) {
+                album.trackTitles.add(trackTitlesByFile.get(song));
+            }
         }
 
         return new ArrayList<>(byName.values());
@@ -249,6 +276,77 @@ public class MainActivity2 extends AppCompatActivity {
 
             return myView;
         }
+    }
+
+    // Builds the "already have this" lookup for the new-music diff: one lowercased
+    // "artist|album|title" key per locally-scanned track. albums/trackTitles are already
+    // populated by the time displayAlbums() calls this (both storage roots scanned).
+    private Set<String> buildLocalTrackKeys() {
+        Set<String> keys = new HashSet<>();
+        for (Album album : albums) {
+            for (String title : album.trackTitles) {
+                keys.add(localTrackKey(album.artist, album.name, title));
+            }
+        }
+        return keys;
+    }
+
+    private String localTrackKey(String artist, String album, String title) {
+        return (artist == null ? "" : artist.trim().toLowerCase())
+                + "|" + (album == null ? "" : album.trim().toLowerCase())
+                + "|" + (title == null ? "" : title.trim().toLowerCase());
+    }
+
+    // US (2026-09-21) - fetches the server's whole Media Index and diffs it against what's
+    // already on disk (both storage roots - see displayAlbums()). Any remote track whose
+    // Artist/Album/Title doesn't match something local is "new". Silent on failure, same
+    // background-convenience treatment as checkForUpdate() - a dead network shouldn't block
+    // or alarm on the main screen.
+    private void checkForNewMusic() {
+        Set<String> localKeys = buildLocalTrackKeys();
+
+        new Thread(() -> {
+            try {
+                ArrayList<RemoteTrack> remoteTracks = SyncClient.fetchAllTracks();
+                ArrayList<RemoteTrack> newTracks = new ArrayList<>();
+                for (RemoteTrack track : remoteTracks) {
+                    String key = localTrackKey(track.artist, track.albumOrDefault(), track.title);
+                    if (!localKeys.contains(key)) {
+                        newTracks.add(track);
+                    }
+                }
+
+                if (!newTracks.isEmpty()) {
+                    // Newest first, per the ask - dateAdded is an ISO-8601 UTC string
+                    // (MediaCacheTrack.DateAdded), which sorts lexicographically identically
+                    // to chronologically, so no date parsing is needed here.
+                    Collections.sort(newTracks, (a, b) -> {
+                        String da = a.dateAdded == null ? "" : a.dateAdded;
+                        String db = b.dateAdded == null ? "" : b.dateAdded;
+                        return db.compareTo(da);
+                    });
+                    runOnUiThread(() -> showNewMusicBanner(newTracks));
+                }
+            } catch (IOException | JSONException e) {
+                // Silent failure - same as checkForUpdate(): a background convenience, not
+                // critical path.
+            }
+        }).start();
+    }
+
+    private void showNewMusicBanner(ArrayList<RemoteTrack> newTracks) {
+        View banner = findViewById(R.id.bannerNewMusic);
+        TextView txtBanner = findViewById(R.id.txtNewMusicBanner);
+        View btnDismiss = findViewById(R.id.btnDismissBanner);
+
+        txtBanner.setText("Download new music? (" + newTracks.size() + ")");
+        banner.setVisibility(View.VISIBLE);
+
+        txtBanner.setOnClickListener(v -> {
+            startActivity(new Intent(getApplicationContext(), NewMusicActivity.class)
+                    .putExtra("newTracks", newTracks));
+        });
+        btnDismiss.setOnClickListener(v -> banner.setVisibility(View.GONE));
     }
 
     private void checkForUpdate() {
