@@ -320,6 +320,11 @@ public class MainActivity2 extends AppCompatActivity {
                 ArrayList<RemoteTrack> remoteTracks = SyncClient.fetchAllTracks();
                 ArrayList<RemoteTrack> newTracks = new ArrayList<>();
                 for (RemoteTrack track : remoteTracks) {
+                    // No incomplete .mp3 files in the app - a track with a missing
+                    // Artist/Album/Title in the server's own index is never offered here,
+                    // full stop, rather than downloaded with a placeholder value.
+                    if (!track.hasCompleteMetadata()) continue;
+
                     String key = localTrackKey(track.artist, track.albumOrDefault(), track.title);
                     if (!localKeys.contains(key)) {
                         newTracks.add(track);

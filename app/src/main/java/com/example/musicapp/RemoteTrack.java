@@ -16,4 +16,17 @@ public class RemoteTrack implements Serializable {
     public String albumOrDefault() {
         return (album == null || album.trim().isEmpty()) ? "(no album)" : album;
     }
+
+    // US (2026-09-21, per Bryan) - no incomplete .mp3 files in the app: a track
+    // missing Artist/Album/Title in the server's own Media Index (the MusicAdmin Requests
+    // feature's Bandcamp-canonical-source work reduces how often this happens for NEW
+    // requests going forward, but plenty of older entries still lack one) should never be
+    // offered for download here at all, not just downloaded with a placeholder.
+    public boolean hasCompleteMetadata() {
+        return notBlank(artist) && notBlank(album) && notBlank(title);
+    }
+
+    private static boolean notBlank(String s) {
+        return s != null && !s.trim().isEmpty();
+    }
 }
