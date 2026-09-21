@@ -45,17 +45,24 @@
             android:text="✕" />
     </LinearLayout>
 
-    <GridView
-        android:id="@+id/gridAlbums"
+    <androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+        android:id="@+id/swipeRefreshAlbums"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:layout_below="@id/bannerNewMusic"
-        android:layout_alignParentBottom="true"
-        android:numColumns="2"
-        android:verticalSpacing="12dp"
-        android:horizontalSpacing="12dp"
-        android:padding="12dp"
-        android:stretchMode="columnWidth"
-        android:gravity="center" />
+        android:layout_alignParentBottom="true">
+
+        <GridView
+            android:id="@+id/gridAlbums"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:numColumns="2"
+            android:verticalSpacing="12dp"
+            android:horizontalSpacing="12dp"
+            android:padding="12dp"
+            android:stretchMode="columnWidth"
+            android:gravity="center" />
+
+    </androidx.swiperefreshlayout.widget.SwipeRefreshLayout>
 
 </RelativeLayout>

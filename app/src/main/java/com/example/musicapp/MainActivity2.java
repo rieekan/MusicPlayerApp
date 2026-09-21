@@ -2,6 +2,7 @@ package com.example.musicapp;
 
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import android.Manifest;
 import android.content.Intent;
@@ -56,6 +57,7 @@ public class MainActivity2 extends AppCompatActivity {
     private static final String APK_DOWNLOAD_URL = "https://bryanlloydpayneconsulting.com/downloads/musicplayerapp_debug.apk";
 
     GridView gridView;
+    SwipeRefreshLayout swipeRefresh;
     ArrayList<Album> albums;
     private int currentVersionCode = -1;
     private File pendingInstallApk;
@@ -65,6 +67,8 @@ public class MainActivity2 extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main2);
         gridView = findViewById(R.id.gridAlbums);
+        swipeRefresh = findViewById(R.id.swipeRefreshAlbums);
+        swipeRefresh.setOnRefreshListener(this::displayAlbums);
 
         try {
             android.content.pm.PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
@@ -150,6 +154,12 @@ public class MainActivity2 extends AppCompatActivity {
         });
 
         checkForNewMusic();
+
+        // The rescan above is a synchronous file/ID3 pass (same as the one already run on
+        // launch) - done by the time control gets here, so the pull-to-refresh spinner can
+        // stop now. checkForNewMusic()'s own network round-trip runs independently in the
+        // background and updates the banner later, same as it always has.
+        swipeRefresh.setRefreshing(false);
     }
 
     // Groups the flat file scan into albums using embedded ID3 tags, falling back to the
