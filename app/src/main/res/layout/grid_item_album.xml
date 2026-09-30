@@ -5,6 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_margin="6dp"
+    android:descendantFocusability="blocksDescendants"
     app:cardBackgroundColor="@color/dark_feldgrau"
     app:cardCornerRadius="8dp"
     app:cardElevation="4dp">
@@ -27,8 +28,10 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
-        <!-- Not focusable, so a tap anywhere else on the tile still reaches the
-             GridView's item click (TrackSelectionActivity). -->
+        <!-- The CardView's blocksDescendants keeps this button from taking focus, so a
+             tap anywhere else on the tile still reaches the GridView's item click
+             (TrackSelectionActivity). android:focusable="false" here would not work:
+             ImageButton's constructor sets itself focusable after reading the XML. -->
         <ImageButton
             android:id="@+id/imgAlbumPlay"
             android:layout_width="56dp"
@@ -36,7 +39,6 @@
             android:alpha="0.5"
             android:background="@drawable/bg_album_play_circle"
             android:contentDescription="Play album"
-            android:focusable="false"
             android:padding="12dp"
             android:scaleType="fitCenter"
             android:src="@drawable/ic_album_play"
