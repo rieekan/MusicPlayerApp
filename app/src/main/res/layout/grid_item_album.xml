@@ -27,6 +27,24 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
+        <!-- Not focusable, so a tap anywhere else on the tile still reaches the
+             GridView's item click (TrackSelectionActivity). -->
+        <ImageButton
+            android:id="@+id/imgAlbumPlay"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:alpha="0.5"
+            android:background="@drawable/bg_album_play_circle"
+            android:contentDescription="Play album"
+            android:focusable="false"
+            android:padding="12dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_album_play"
+            app:layout_constraintBottom_toBottomOf="@id/imgAlbumArt"
+            app:layout_constraintEnd_toEndOf="@id/imgAlbumArt"
+            app:layout_constraintStart_toStartOf="@id/imgAlbumArt"
+            app:layout_constraintTop_toTopOf="@id/imgAlbumArt" />
+
         <TextView
             android:id="@+id/txtAlbumTitle"
             android:layout_width="0dp"

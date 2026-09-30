@@ -139,6 +139,10 @@ public class PlayerActivity extends AppCompatActivity {
 
         audioManager = (AudioManager) getSystemService(AUDIO_SERVICE);
 
+        // Playing a single track pauses the album grid's Play button playback, so the two
+        // never play over each other.
+        AlbumPlaybackService.pauseIfPlaying();
+
         if(mediaPlayer != null)
         {
             mediaPlayer.stop();

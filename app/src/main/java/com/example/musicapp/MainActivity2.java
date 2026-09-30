@@ -5,7 +5,10 @@ import androidx.core.content.FileProvider;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import android.Manifest;
+import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
@@ -14,6 +17,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
+import android.os.IBinder;
 import android.provider.Settings;
 import android.view.View;
 import android.view.ViewGroup;
@@ -21,6 +25,7 @@ import android.widget.AdapterView;
 import android.widget.BaseAdapter;
 import android.widget.Button;
 import android.widget.GridView;
+import android.widget.ImageButton;
 import android.widget.ImageView;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -59,8 +64,30 @@ public class MainActivity2 extends AppCompatActivity {
     GridView gridView;
     SwipeRefreshLayout swipeRefresh;
     ArrayList<Album> albums;
+    albumAdapter albumAdapter;
     private int currentVersionCode = -1;
     private File pendingInstallApk;
+
+    // Bound while this screen is started, so each tile's Play/Pause icon can follow the
+    // album playback service's state.
+    private AlbumPlaybackService albumPlayback;
+    private final AlbumPlaybackService.StateListener albumPlaybackListener = (state, albumKey) -> {
+        if (albumAdapter != null) albumAdapter.notifyDataSetChanged();
+    };
+    private final ServiceConnection albumPlaybackConnection = new ServiceConnection() {
+        @Override
+        public void onServiceConnected(ComponentName name, IBinder service) {
+            albumPlayback = ((AlbumPlaybackService.LocalBinder) service).getService();
+            albumPlayback.addListener(albumPlaybackListener);
+            if (albumAdapter != null) albumAdapter.notifyDataSetChanged();
+        }
+
+        @Override
+        public void onServiceDisconnected(ComponentName name) {
+            albumPlayback = null;
+            if (albumAdapter != null) albumAdapter.notifyDataSetChanged();
+        }
+    };
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -79,6 +106,22 @@ public class MainActivity2 extends AppCompatActivity {
 
         runtimePermission();
         checkForUpdate();
+    }
+
+    @Override
+    protected void onStart() {
+        super.onStart();
+        bindService(new Intent(this, AlbumPlaybackService.class), albumPlaybackConnection, Context.BIND_AUTO_CREATE);
+    }
+
+    @Override
+    protected void onStop() {
+        if (albumPlayback != null) {
+            albumPlayback.removeListener(albumPlaybackListener);
+            albumPlayback = null;
+        }
+        unbindService(albumPlaybackConnection);
+        super.onStop();
     }
 
     public void runtimePermission()
@@ -140,7 +183,7 @@ public class MainActivity2 extends AppCompatActivity {
         }
         albums = buildAlbums(mySongs);
 
-        albumAdapter albumAdapter = new albumAdapter();
+        albumAdapter = new albumAdapter();
         gridView.setAdapter(albumAdapter);
         gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
@@ -284,8 +327,31 @@ public class MainActivity2 extends AppCompatActivity {
                 imgArt.setImageResource(R.mipmap.ic_launcher);
             }
 
+            ImageButton btnPlay = myView.findViewById(R.id.imgAlbumPlay);
+            String albumKey = AlbumQueue.keyOf(album.artist, album.name);
+            boolean playingThisAlbum = albumPlayback != null
+                    && albumPlayback.getState() == AlbumPlaybackService.State.PLAYING
+                    && albumKey.equals(albumPlayback.getAlbumKey());
+            btnPlay.setImageResource(playingThisAlbum ? R.drawable.ic_album_pause : R.drawable.ic_album_play);
+            btnPlay.setContentDescription(playingThisAlbum ? "Pause album" : "Play album");
+            btnPlay.setOnClickListener(v -> onAlbumPlayClicked(album, albumKey));
+
             return myView;
         }
+    }
+
+    // Same album: Pause while playing, resume where it paused otherwise. A different album
+    // replaces whatever was playing and starts at track 1.
+    private void onAlbumPlayClicked(Album album, String albumKey) {
+        if (albumPlayback == null) return;
+        if (albumKey.equals(albumPlayback.getAlbumKey())
+                && albumPlayback.getState() != AlbumPlaybackService.State.IDLE) {
+            albumPlayback.toggle();
+            return;
+        }
+        // Started (not only bound) so playback outlives this screen's binding.
+        startService(new Intent(this, AlbumPlaybackService.class));
+        albumPlayback.playAlbum(albumKey, album.name, album.tracks, album.trackTitles);
     }
 
     // Builds the "already have this" lookup for the new-music diff: one lowercased
