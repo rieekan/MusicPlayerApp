@@ -1,5 +1,7 @@
 package com.example.musicapp;
 
+import android.content.Intent;
+
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -73,11 +75,21 @@ public class NewMusicActivity extends AppCompatActivity {
         button.setEnabled(false);
         new Thread(() -> {
             try {
-                SyncClient.downloadTrack(track, destFile);
+                SyncClient.downloadTrack(this, track, destFile);
                 downloaded.add(position);
                 runOnUiThread(() -> {
                     button.setImageResource(android.R.drawable.checkbox_on_background);
                     Toast.makeText(this, "Downloaded \"" + track.title + "\"", Toast.LENGTH_SHORT).show();
+                });
+            } catch (SignedOutException e) {
+                // Token revoked - sign in again (same as MainActivity2).
+                runOnUiThread(() -> {
+                    String userName = AppSession.getUserName(this);
+                    AppSession.clear(this);
+                    startActivity(new Intent(this, LoginActivity.class)
+                            .putExtra("userName", userName)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+                    finish();
                 });
             } catch (IOException e) {
                 runOnUiThread(() -> {

@@ -1,5 +1,6 @@
 package com.example.musicapp;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.FileProvider;
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
@@ -19,6 +20,8 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.os.IBinder;
 import android.provider.Settings;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.AdapterView;
@@ -58,8 +61,8 @@ import java.util.Set;
 
 public class MainActivity2 extends AppCompatActivity {
 
-    // MusicAdmin hosts the app's update check and APK (1.11.0) - both behind the same
-    // X-Api-Key gate as SyncClient's new-music endpoints. No ".apk" at the end of the
+    // MusicAdmin hosts the app's update check and APK (1.11.0) - both signed in with this
+    // phone's device token (1.13.0), same as SyncClient's new-music endpoints. No ".apk" at the end of the
     // download URL, so Cloudflare doesn't cache (and serve stale) the file by extension.
     private static final String VERSION_CHECK_URL = "https://music.bryanlloydpayneconsulting.com/api/sync/app-version/musicplayer";
     private static final String APK_DOWNLOAD_URL = "https://music.bryanlloydpayneconsulting.com/api/sync/app-download/musicplayer";
@@ -95,6 +98,13 @@ public class MainActivity2 extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 1.13.0 - every MusicAdmin call is signed in as a real User, so a phone with no
+        // device token signs in first.
+        if (!AppSession.isSignedIn(this)) {
+            startActivity(new Intent(this, LoginActivity.class));
+            finish();
+            return;
+        }
         setContentView(R.layout.activity_main2);
         gridView = findViewById(R.id.gridAlbums);
         swipeRefresh = findViewById(R.id.swipeRefreshAlbums);
@@ -109,7 +119,7 @@ public class MainActivity2 extends AppCompatActivity {
         try {
             android.content.pm.PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
             currentVersionCode = pInfo.versionCode;
-            String title = "Music App v" + pInfo.versionName + " (" + pInfo.versionCode + ")";
+            String title = "Music App v" + pInfo.versionName + " (" + pInfo.versionCode + ") - " + AppSession.getUserName(this);
             getSupportActionBar().setTitle(title);
         } catch (PackageManager.NameNotFoundException ignored) {}
 
@@ -393,7 +403,7 @@ public class MainActivity2 extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                ArrayList<RemoteTrack> remoteTracks = SyncClient.fetchAllTracks();
+                ArrayList<RemoteTrack> remoteTracks = SyncClient.fetchAllTracks(this);
                 ArrayList<RemoteTrack> newTracks = new ArrayList<>();
                 for (RemoteTrack track : remoteTracks) {
                     // No incomplete .mp3 files in the app - a track with a missing
@@ -418,6 +428,8 @@ public class MainActivity2 extends AppCompatActivity {
                     });
                     runOnUiThread(() -> showNewMusicBanner(newTracks));
                 }
+            } catch (SignedOutException e) {
+                runOnUiThread(this::returnToSignIn);
             } catch (IOException | JSONException e) {
                 // Silent failure - same as checkForUpdate(): a background convenience, not
                 // critical path.
@@ -449,11 +461,14 @@ public class MainActivity2 extends AppCompatActivity {
                 URL url = new URL(VERSION_CHECK_URL);
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
-                conn.setRequestProperty("X-Api-Key", BuildConfig.SYNC_API_KEY);
+                conn.setRequestProperty("Authorization", AppSession.bearerHeader(this));
                 conn.setConnectTimeout(10000);
                 conn.setReadTimeout(10000);
 
-                if (conn.getResponseCode() == 200) {
+                int code = conn.getResponseCode();
+                if (code == 401) {
+                    runOnUiThread(this::returnToSignIn);
+                } else if (code == 200) {
                     String body = readStream(conn.getInputStream());
                     JSONObject json = new JSONObject(body);
                     int remoteVersionCode = json.getInt("versionCode");
@@ -469,6 +484,43 @@ public class MainActivity2 extends AppCompatActivity {
                 if (conn != null) conn.disconnect();
             }
         }).start();
+    }
+
+    @Override
+    public boolean onCreateOptionsMenu(Menu menu) {
+        getMenuInflater().inflate(R.menu.main_menu, menu);
+        return true;
+    }
+
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.menuSignOut) {
+            signOut();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
+
+    // Revokes this phone's token on the server (best effort - a dead network still signs
+    // out locally), then back to LoginActivity.
+    private void signOut() {
+        new Thread(() -> {
+            try {
+                SyncClient.logout(this);
+            } catch (IOException ignored) {}
+            runOnUiThread(this::returnToSignIn);
+        }).start();
+    }
+
+    // The device token is gone (Sign out, or revoked on the admin Users page, which the
+    // server reports as 401) - clear it and sign in again.
+    private void returnToSignIn() {
+        String userName = AppSession.getUserName(this);
+        AppSession.clear(this);
+        startActivity(new Intent(this, LoginActivity.class)
+                .putExtra("userName", userName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        finish();
     }
 
     private void showUpdateButton(String versionName) {
@@ -487,7 +539,7 @@ public class MainActivity2 extends AppCompatActivity {
                 URL url = new URL(APK_DOWNLOAD_URL);
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
-                conn.setRequestProperty("X-Api-Key", BuildConfig.SYNC_API_KEY);
+                conn.setRequestProperty("Authorization", AppSession.bearerHeader(this));
                 conn.setConnectTimeout(15000);
                 conn.setReadTimeout(30000);
 
