@@ -58,8 +58,11 @@ import java.util.Set;
 
 public class MainActivity2 extends AppCompatActivity {
 
-    private static final String VERSION_CHECK_URL = "https://bryanlloydpayneconsulting.com/api/v1/app-version/musicplayer";
-    private static final String APK_DOWNLOAD_URL = "https://bryanlloydpayneconsulting.com/downloads/musicplayerapp_debug.apk";
+    // MusicAdmin hosts the app's update check and APK (1.11.0) - both behind the same
+    // X-Api-Key gate as SyncClient's new-music endpoints. No ".apk" at the end of the
+    // download URL, so Cloudflare doesn't cache (and serve stale) the file by extension.
+    private static final String VERSION_CHECK_URL = "https://music.bryanlloydpayneconsulting.com/api/sync/app-version/musicplayer";
+    private static final String APK_DOWNLOAD_URL = "https://music.bryanlloydpayneconsulting.com/api/sync/app-download/musicplayer";
 
     GridView gridView;
     SwipeRefreshLayout swipeRefresh;
@@ -445,6 +448,7 @@ public class MainActivity2 extends AppCompatActivity {
                 URL url = new URL(VERSION_CHECK_URL);
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
+                conn.setRequestProperty("X-Api-Key", BuildConfig.SYNC_API_KEY);
                 conn.setConnectTimeout(10000);
                 conn.setReadTimeout(10000);
 
@@ -482,6 +486,7 @@ public class MainActivity2 extends AppCompatActivity {
                 URL url = new URL(APK_DOWNLOAD_URL);
                 conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
+                conn.setRequestProperty("X-Api-Key", BuildConfig.SYNC_API_KEY);
                 conn.setConnectTimeout(15000);
                 conn.setReadTimeout(30000);
 
