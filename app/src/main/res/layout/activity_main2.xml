@@ -21,7 +21,7 @@
         android:layout_height="wrap_content"
         android:layout_below="@id/btnUpdate"
         android:orientation="horizontal"
-        android:background="@color/purple_700"
+        android:background="@color/feldgrau"
         android:gravity="center_vertical"
         android:visibility="gone">
 
