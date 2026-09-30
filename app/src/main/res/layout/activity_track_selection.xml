@@ -6,10 +6,89 @@
     android:background="@color/black"
     tools:context=".TrackSelectionActivity">
 
+    <!-- Now-playing bar: this album's current track, its progress, and Previous /
+         Play-Pause / Next for the album playback service. Tapping the title opens
+         PlayerActivity on the current track. -->
+    <LinearLayout
+        android:id="@+id/nowPlayingBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_alignParentBottom="true"
+        android:background="@color/dark_feldgrau"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="12dp"
+        android:paddingBottom="4dp">
+
+        <TextView
+            android:id="@+id/txtNowPlaying"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="marquee"
+            android:marqueeRepeatLimit="marquee_forever"
+            android:scrollHorizontally="true"
+            android:singleLine="true"
+            android:text="Play album"
+            android:textColor="@color/white"
+            android:textSize="15sp" />
+
+        <ProgressBar
+            android:id="@+id/progressNowPlaying"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:max="1"
+            android:progress="0"
+            android:progressBackgroundTint="@color/medium_feldgrau"
+            android:progressTint="@color/white" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:orientation="horizontal">
+
+            <ImageButton
+                android:id="@+id/btnNowPrevious"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@android:color/transparent"
+                android:contentDescription="Previous"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_album_previous" />
+
+            <ImageButton
+                android:id="@+id/btnNowPlayPause"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:layout_marginStart="24dp"
+                android:layout_marginEnd="24dp"
+                android:background="@android:color/transparent"
+                android:contentDescription="Play album"
+                android:padding="10dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_album_play" />
+
+            <ImageButton
+                android:id="@+id/btnNowNext"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
+                android:background="@android:color/transparent"
+                android:contentDescription="Next"
+                android:padding="12dp"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_album_next" />
+        </LinearLayout>
+    </LinearLayout>
+
     <ListView
         android:id="@+id/listViewTracks"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
+        android:layout_above="@id/nowPlayingBar"
         android:divider="@android:color/transparent"
         android:dividerHeight="4dp"
         android:padding="8.0dp">

@@ -200,6 +200,7 @@ public class MainActivity2 extends AppCompatActivity {
                 Album album = albums.get(i);
                 startActivity(new Intent(getApplicationContext(), TrackSelectionActivity.class)
                         .putExtra("tracks", album.tracks)
+                        .putExtra("trackTitles", album.trackTitles)
                         .putExtra("albumName", album.name)
                         .putExtra("albumArtist", album.artist));
             }
@@ -360,7 +361,7 @@ public class MainActivity2 extends AppCompatActivity {
         }
         // Started (not only bound) so playback outlives this screen's binding.
         startService(new Intent(this, AlbumPlaybackService.class));
-        albumPlayback.playAlbum(albumKey, album.name, album.tracks, album.trackTitles);
+        albumPlayback.playAlbum(albumKey, album.name, album.artist, album.tracks, album.trackTitles);
     }
 
     // Builds the "already have this" lookup for the new-music diff: one lowercased

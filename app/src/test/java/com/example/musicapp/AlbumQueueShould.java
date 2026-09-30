@@ -71,6 +71,42 @@ public class AlbumQueueShould {
     }
 
     @Test
+    public void stepBackOneTrack() {
+        AlbumQueue queue = threeTrackQueue();
+        queue.advance();
+        queue.advance();
+        assertTrue(queue.previous());
+        assertEquals(new File("II.mp3"), queue.current());
+    }
+
+    @Test
+    public void stayOnTrackOneWhenSteppingBack() {
+        AlbumQueue queue = threeTrackQueue();
+        assertFalse(queue.previous());
+        assertEquals(0, queue.getIndex());
+        assertEquals(new File("I.mp3"), queue.current());
+    }
+
+    @Test
+    public void startFromAnyTrack() {
+        AlbumQueue queue = threeTrackQueue();
+        assertTrue(queue.jumpTo(2));
+        assertEquals(new File("III.mp3"), queue.current());
+        assertEquals("III. Adagio", queue.currentTitle());
+        assertFalse(queue.advance());
+        assertEquals(3, queue.size());
+    }
+
+    @Test
+    public void ignoreAJumpOutsideTheAlbum() {
+        AlbumQueue queue = threeTrackQueue();
+        queue.advance();
+        assertFalse(queue.jumpTo(3));
+        assertFalse(queue.jumpTo(-1));
+        assertEquals(1, queue.getIndex());
+    }
+
+    @Test
     public void notBeChangedByTheCallersListAfterwards() {
         List<File> tracks = new ArrayList<>(Arrays.asList(new File("I.mp3"), new File("II.mp3")));
         AlbumQueue queue = new AlbumQueue(KEY, tracks, Arrays.asList("I", "II"));

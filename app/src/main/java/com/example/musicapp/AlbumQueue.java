@@ -60,4 +60,26 @@ public class AlbumQueue {
         if (index < tracks.size()) index++;
         return index < tracks.size();
     }
+
+    // Steps back one track. Returns false on track 1, which it stays on - the caller
+    // restarts track 1 instead, same as every modern player's Previous button.
+    public boolean previous() {
+        if (index > 0 && index <= tracks.size()) {
+            index--;
+            return true;
+        }
+        return false;
+    }
+
+    // Starts from any track (a tap on a row in the Album Track List). Returns false, and
+    // leaves the position alone, for an index outside the album.
+    public boolean jumpTo(int newIndex) {
+        if (newIndex < 0 || newIndex >= tracks.size()) return false;
+        index = newIndex;
+        return true;
+    }
+
+    public int size() {
+        return tracks.size();
+    }
 }
