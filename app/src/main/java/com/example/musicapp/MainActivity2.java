@@ -95,7 +95,13 @@ public class MainActivity2 extends AppCompatActivity {
         setContentView(R.layout.activity_main2);
         gridView = findViewById(R.id.gridAlbums);
         swipeRefresh = findViewById(R.id.swipeRefreshAlbums);
-        swipeRefresh.setOnRefreshListener(this::displayAlbums);
+        // A pull-down also re-checks for a new app version - onCreate's check below only
+        // runs when this screen is first created, not when the app is reopened from the
+        // background.
+        swipeRefresh.setOnRefreshListener(() -> {
+            displayAlbums();
+            checkForUpdate();
+        });
 
         try {
             android.content.pm.PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
