@@ -110,6 +110,45 @@ public class SyncClient {
         }
     }
 
+    // DEF-13 (1.14.0) - MusicAdmin's cover art for an album with none of its own: the track by
+    // artist + title, else any track by artist on album (SyncController.Art). Null when the
+    // server has none (404); throws on any other failure.
+    public static byte[] fetchArt(Context context, String artist, String album, String title) throws IOException {
+        HttpURLConnection conn = null;
+        try {
+            String url = SERVER_BASE_URL + "/api/sync/art"
+                    + "?artist=" + java.net.URLEncoder.encode(artist, "UTF-8")
+                    + "&album=" + java.net.URLEncoder.encode(album, "UTF-8")
+                    + "&title=" + java.net.URLEncoder.encode(title, "UTF-8");
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setRequestMethod("GET");
+            conn.setRequestProperty("Authorization", AppSession.bearerHeader(context));
+            conn.setConnectTimeout(10000);
+            conn.setReadTimeout(15000);
+
+            int code = conn.getResponseCode();
+            if (code == 401) {
+                throw new SignedOutException("Signed out of MusicAdmin.");
+            }
+            if (code == 404) {
+                return null;
+            }
+            if (code != 200) {
+                throw new IOException("Server returned " + code + " for cover art");
+            }
+
+            try (InputStream in = conn.getInputStream()) {
+                java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+                byte[] buffer = new byte[8192];
+                int read;
+                while ((read = in.read(buffer)) != -1) bytes.write(buffer, 0, read);
+                return bytes.toByteArray();
+            }
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }
+
     // Signs this phone in with the User's own MusicAdmin username and password. Returns
     // {token, userName}; throws SignedOutException (message shown to the User) on a wrong
     // username or password.

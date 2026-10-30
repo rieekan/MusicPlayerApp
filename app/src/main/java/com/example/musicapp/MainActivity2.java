@@ -72,6 +72,9 @@ public class MainActivity2 extends AppCompatActivity {
     ArrayList<Album> albums;
     albumAdapter albumAdapter;
     private int currentVersionCode = -1;
+    // DEF-13 - cover art from MusicAdmin for albums whose files carry none.
+    private AlbumArtStore albumArtStore;
+    private boolean fetchingArt;
     private File pendingInstallApk;
 
     // Bound while this screen is started, so each tile's Play/Pause icon can follow the
@@ -106,6 +109,7 @@ public class MainActivity2 extends AppCompatActivity {
             return;
         }
         setContentView(R.layout.activity_main2);
+        albumArtStore = new AlbumArtStore(this);
         gridView = findViewById(R.id.gridAlbums);
         swipeRefresh = findViewById(R.id.swipeRefreshAlbums);
         // A pull-down also re-checks for a new app version - onCreate's check below only
@@ -210,6 +214,7 @@ public class MainActivity2 extends AppCompatActivity {
                 if (isFinishing() || isDestroyed()) return;
                 showAlbums(scanned);
                 afterwards.run();
+                fetchMissingArt();
             });
         }).start();
     }
@@ -228,7 +233,62 @@ public class MainActivity2 extends AppCompatActivity {
         if (appSongsFolder != null) {
             mySongs.addAll(findSong(appSongsFolder));
         }
-        return buildAlbums(mySongs);
+        ArrayList<Album> scanned = buildAlbums(mySongs);
+        // DEF-13 - art fetched from MusicAdmin earlier, for albums whose files carry none.
+        for (Album album : scanned) {
+            if (album.coverArt == null) album.coverArt = albumArtStore.load(album);
+        }
+        return scanned;
+    }
+
+    // DEF-13 - asks MusicAdmin, one album at a time in the background, for the art of each album
+    // that still has none (and that the server didn't recently say it lacks); each answer is
+    // stored on the phone and its tile redrawn. Failures are counted and reported once.
+    private void fetchMissingArt()
+    {
+        if (fetchingArt || albums == null) return;
+        ArrayList<Album> missing = new ArrayList<>();
+        for (Album album : albums) {
+            if (album.coverArt == null && !album.trackTitles.isEmpty()
+                    && !"Unknown Artist".equals(album.artist) && !albumArtStore.recentlyMissing(album)) {
+                missing.add(album);
+            }
+        }
+        if (missing.isEmpty()) return;
+
+        fetchingArt = true;
+        new Thread(() -> {
+            int failures = 0;
+            String lastReason = null;
+            try {
+                for (Album album : missing) {
+                    try {
+                        byte[] art = SyncClient.fetchArt(this, album.artist, album.name, album.trackTitles.get(0));
+                        if (art == null) {
+                            albumArtStore.markMissing(album);
+                            continue;
+                        }
+                        albumArtStore.save(album, art);
+                        runOnUiThread(() -> {
+                            album.coverArt = art;
+                            if (albumAdapter != null) albumAdapter.notifyDataSetChanged();
+                        });
+                    } catch (SignedOutException e) {
+                        runOnUiThread(this::returnToSignIn);
+                        return;
+                    } catch (IOException e) {
+                        failures++;
+                        lastReason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+                    }
+                }
+            } finally {
+                runOnUiThread(() -> fetchingArt = false);
+            }
+            if (failures > 0) {
+                String message = "Couldn't load cover art for " + failures + (failures == 1 ? " album: " : " albums: ") + lastReason;
+                runOnUiThread(() -> Toast.makeText(this, message, Toast.LENGTH_LONG).show());
+            }
+        }).start();
     }
 
     // Puts a scan's albums on the album grid.
