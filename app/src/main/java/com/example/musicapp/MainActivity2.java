@@ -112,8 +112,7 @@ public class MainActivity2 extends AppCompatActivity {
         // runs when this screen is first created, not when the app is reopened from the
         // background.
         swipeRefresh.setOnRefreshListener(() -> {
-            displayAlbums();
-            checkForNewMusic();
+            displayAlbums(this::checkForNewMusic);
             checkForUpdate();
         });
 
@@ -152,8 +151,7 @@ public class MainActivity2 extends AppCompatActivity {
     protected void onRestart() {
         super.onRestart();
         if (albums == null) return;
-        displayAlbums();
-        checkForNewMusic();
+        displayAlbums(this::checkForNewMusic);
         checkForUpdate();
     }
 
@@ -163,8 +161,7 @@ public class MainActivity2 extends AppCompatActivity {
             .withListener(new PermissionListener() {
                 @Override
                 public void onPermissionGranted(PermissionGrantedResponse permissionGrantedResponse) {
-                    displayAlbums();
-                    checkForNewMusic();
+                    displayAlbums(MainActivity2.this::checkForNewMusic);
                 }
 
                 @Override
@@ -202,9 +199,19 @@ public class MainActivity2 extends AppCompatActivity {
         return arrayList;
     }
 
-    void displayAlbums()
+    // DEF-12 follow-up - the file/ID3 scan runs on a background thread (on the UI thread it
+    // froze the screen for ~2 s on every return to the app); the grid is redrawn, and then
+    // `afterwards` runs, back on the UI thread once the scan is done.
+    void displayAlbums(Runnable afterwards)
     {
-        showAlbums(scanAlbums());
+        new Thread(() -> {
+            ArrayList<Album> scanned = scanAlbums();
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) return;
+                showAlbums(scanned);
+                afterwards.run();
+            });
+        }).start();
     }
 
     // Scans both storage roots and groups the files into albums. Touches no views.
@@ -227,10 +234,16 @@ public class MainActivity2 extends AppCompatActivity {
     // Puts a scan's albums on the album grid.
     private void showAlbums(ArrayList<Album> scanned)
     {
+        // A rescan (pull-down, or coming back to the app) keeps the grid where it was
+        // scrolled to instead of jumping back to the top.
+        int firstVisible = albums == null ? 0 : gridView.getFirstVisiblePosition();
         albums = scanned;
 
         albumAdapter = new albumAdapter();
         gridView.setAdapter(albumAdapter);
+        if (firstVisible > 0 && !albums.isEmpty()) {
+            gridView.setSelection(Math.min(firstVisible, albums.size() - 1));
+        }
         gridView.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             @Override
             public void onItemClick(AdapterView<?> adapterView, View view, int i, long l) {
@@ -243,10 +256,9 @@ public class MainActivity2 extends AppCompatActivity {
             }
         });
 
-        // The rescan is a synchronous file/ID3 pass (same as the one already run on
-        // launch) - done by the time control gets here, so the pull-to-refresh spinner can
-        // stop now. Callers start checkForNewMusic() after this; its network round-trip runs
-        // in the background and updates the banner later.
+        // The rescan is done by the time control gets here, so the pull-to-refresh spinner
+        // can stop now. displayAlbums() then starts checkForNewMusic(); its network
+        // round-trip runs in the background and updates the banner later.
         swipeRefresh.setRefreshing(false);
     }
 
@@ -401,8 +413,8 @@ public class MainActivity2 extends AppCompatActivity {
 
     // Builds the "already have this" lookup for the new-music diff: one lowercased
     // "artist|album|title" key per locally-scanned track. albums/trackTitles are already
-    // populated by the time checkForNewMusic() calls this - its callers run displayAlbums()
-    // first (both storage roots scanned).
+    // populated by the time checkForNewMusic() calls this - displayAlbums() runs it only
+    // after the scan (both storage roots) is on the grid.
     private Set<String> buildLocalTrackKeys() {
         Set<String> keys = new HashSet<>();
         for (Album album : albums) {
