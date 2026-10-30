@@ -204,6 +204,12 @@ public class MainActivity2 extends AppCompatActivity {
 
     void displayAlbums()
     {
+        showAlbums(scanAlbums());
+    }
+
+    // Scans both storage roots and groups the files into albums. Touches no views.
+    private ArrayList<Album> scanAlbums()
+    {
         File musicFolder = new File(Environment.getExternalStorageDirectory(), "MusicPlayerApp");
         ArrayList<File> mySongs = findSong(musicFolder);
         // App-specific external storage (getExternalFilesDir) - where SyncClient-downloaded
@@ -215,7 +221,13 @@ public class MainActivity2 extends AppCompatActivity {
         if (appSongsFolder != null) {
             mySongs.addAll(findSong(appSongsFolder));
         }
-        albums = buildAlbums(mySongs);
+        return buildAlbums(mySongs);
+    }
+
+    // Puts a scan's albums on the album grid.
+    private void showAlbums(ArrayList<Album> scanned)
+    {
+        albums = scanned;
 
         albumAdapter = new albumAdapter();
         gridView.setAdapter(albumAdapter);
@@ -231,7 +243,7 @@ public class MainActivity2 extends AppCompatActivity {
             }
         });
 
-        // The rescan above is a synchronous file/ID3 pass (same as the one already run on
+        // The rescan is a synchronous file/ID3 pass (same as the one already run on
         // launch) - done by the time control gets here, so the pull-to-refresh spinner can
         // stop now. Callers start checkForNewMusic() after this; its network round-trip runs
         // in the background and updates the banner later.
