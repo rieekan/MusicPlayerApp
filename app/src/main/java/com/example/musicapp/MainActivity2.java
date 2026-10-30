@@ -144,6 +144,19 @@ public class MainActivity2 extends AppCompatActivity {
         super.onStop();
     }
 
+    // DEF-12 - coming back to this screen (from the background, or from an album or the
+    // New Music list) rescans local files and asks the server again; onCreate only runs
+    // once per process, which can live for days. albums is null until the storage
+    // permission has been granted and the first scan has run.
+    @Override
+    protected void onRestart() {
+        super.onRestart();
+        if (albums == null) return;
+        displayAlbums();
+        checkForNewMusic();
+        checkForUpdate();
+    }
+
     public void runtimePermission()
     {
         Dexter.withContext(this).withPermission(Manifest.permission.READ_EXTERNAL_STORAGE)
@@ -396,9 +409,8 @@ public class MainActivity2 extends AppCompatActivity {
 
     // US (2026-09-21) - fetches the server's whole Media Index and diffs it against what's
     // already on disk (both storage roots - see displayAlbums()). Any remote track whose
-    // Artist/Album/Title doesn't match something local is "new". Silent on failure, same
-    // background-convenience treatment as checkForUpdate() - a dead network shouldn't block
-    // or alarm on the main screen.
+    // Artist/Album/Title doesn't match something local is "new". DEF-12 - a failure shows a
+    // short message saying why, so it never looks like "no new music".
     private void checkForNewMusic() {
         Set<String> localKeys = buildLocalTrackKeys();
 
@@ -432,10 +444,16 @@ public class MainActivity2 extends AppCompatActivity {
             } catch (SignedOutException e) {
                 runOnUiThread(this::returnToSignIn);
             } catch (IOException | JSONException e) {
-                // Silent failure - same as checkForUpdate(): a background convenience, not
-                // critical path.
+                runOnUiThread(() -> showCheckFailed("new music", e));
             }
         }).start();
+    }
+
+    // DEF-12 - a background server check that failed: say which one and why, without
+    // blocking the screen.
+    private void showCheckFailed(String what, Exception e) {
+        String reason = e.getMessage() == null ? e.getClass().getSimpleName() : e.getMessage();
+        Toast.makeText(this, "Couldn't check for " + what + ": " + reason, Toast.LENGTH_LONG).show();
     }
 
     private void showNewMusicBanner(ArrayList<RemoteTrack> newTracks) {
@@ -478,9 +496,11 @@ public class MainActivity2 extends AppCompatActivity {
                     if (remoteVersionCode > currentVersionCode) {
                         runOnUiThread(() -> showUpdateButton(remoteVersionName));
                     }
+                } else {
+                    throw new IOException("Server returned " + code + " for " + url);
                 }
             } catch (IOException | org.json.JSONException e) {
-                // Silent failure - update-check is a background convenience, not critical path.
+                runOnUiThread(() -> showCheckFailed("an app update", e));
             } finally {
                 if (conn != null) conn.disconnect();
             }
