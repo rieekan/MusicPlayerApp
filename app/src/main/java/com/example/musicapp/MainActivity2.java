@@ -113,6 +113,7 @@ public class MainActivity2 extends AppCompatActivity {
         // background.
         swipeRefresh.setOnRefreshListener(() -> {
             displayAlbums();
+            checkForNewMusic();
             checkForUpdate();
         });
 
@@ -150,6 +151,7 @@ public class MainActivity2 extends AppCompatActivity {
                 @Override
                 public void onPermissionGranted(PermissionGrantedResponse permissionGrantedResponse) {
                     displayAlbums();
+                    checkForNewMusic();
                 }
 
                 @Override
@@ -216,12 +218,10 @@ public class MainActivity2 extends AppCompatActivity {
             }
         });
 
-        checkForNewMusic();
-
         // The rescan above is a synchronous file/ID3 pass (same as the one already run on
         // launch) - done by the time control gets here, so the pull-to-refresh spinner can
-        // stop now. checkForNewMusic()'s own network round-trip runs independently in the
-        // background and updates the banner later, same as it always has.
+        // stop now. Callers start checkForNewMusic() after this; its network round-trip runs
+        // in the background and updates the banner later.
         swipeRefresh.setRefreshing(false);
     }
 
@@ -376,7 +376,8 @@ public class MainActivity2 extends AppCompatActivity {
 
     // Builds the "already have this" lookup for the new-music diff: one lowercased
     // "artist|album|title" key per locally-scanned track. albums/trackTitles are already
-    // populated by the time displayAlbums() calls this (both storage roots scanned).
+    // populated by the time checkForNewMusic() calls this - its callers run displayAlbums()
+    // first (both storage roots scanned).
     private Set<String> buildLocalTrackKeys() {
         Set<String> keys = new HashSet<>();
         for (Album album : albums) {
